@@ -1,0 +1,24 @@
+/* "← QariAI" bar: only when opened from QariAI (?from=qariai or the app's Custom Tab referrer), kept for the visit, param stripped, intent on Android. */
+const {chromium}=require('playwright');const {spawn}=require('child_process');
+const PORT=process.env.PORT||5996;
+(async()=>{const srv=spawn('python3',['-m','http.server',String(PORT),'-d','dist/pwa'],{stdio:'ignore'});await new Promise(r=>setTimeout(r,1200));
+const b=await chromium.launch();const as=(c,m)=>{if(!c){console.log('FAIL',m);process.exitCode=1;}};
+const page=async(ua)=>{const ctx=await b.newContext({viewport:{width:390,height:800},userAgent:ua});const pg=await ctx.newPage();await pg.addInitScript(()=>{localStorage.setItem('harf.intros.auto.v1','false');});return pg;};
+const base='http://localhost:'+PORT+'/';
+let pg=await page();await pg.goto(base);await pg.waitForTimeout(1200);
+as(await pg.locator('.kq-back').count()===0,'no bar on a normal visit');
+pg=await page('Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile');const er=[];pg.on('pageerror',e=>er.push(e.message));
+await pg.goto(base+'?from=qariai#x');await pg.waitForTimeout(1200);
+as(await pg.locator('.kq-back').count()===1,'bar shown when opened from QariAI');
+as(await pg.evaluate(()=>location.search==='' && location.hash==='#x'),'from param stripped, hash kept');
+as(await pg.locator('.kq-back').getAttribute('aria-label')==='Back to QariAI','English label');
+await pg.goto(base);await pg.waitForTimeout(1000);
+as(await pg.locator('.kq-back').count()===1,'bar kept for the rest of the visit');
+const box=await pg.locator('.kq-back').boundingBox();as(box&&box.height>=40&&box.y<60,'bar sits at the top, 40px+ target');
+const href=await pg.locator('.kq-back').getAttribute('data-return-qariai');
+as(/^intent:#Intent;action=android\.intent\.action\.MAIN;category=android\.intent\.category\.LAUNCHER;package=app\.qari\.ai;S\.browser_fallback_url=https%3A%2F%2Fplay\.google\.com%2F.*;end$/.test(href||''),'Android tap opens QariAI by intent: '+href);
+as(er.length===0,'page errors: '+er.join('|'));
+pg=await page('Mozilla/5.0 (X11; Linux x86_64) Chrome/131');await pg.addInitScript(()=>{localStorage.setItem('khatti.lang.v1','ar');});await pg.goto(base+'?from=qariai');await pg.waitForTimeout(1200);
+as(await pg.locator('.kq-back').getAttribute('aria-label')==='العودة إلى QariAI','Arabic label');
+as(await pg.locator('.kq-back').getAttribute('data-return-qariai')==='https://qariai.app/','desktop falls back to qariai.app');
+console.log(process.exitCode?'return-to-qariai: FAILED':'return-to-qariai ok');await b.close();srv.kill();})().catch(e=>{console.log('ERR',e.message);process.exit(1);});
