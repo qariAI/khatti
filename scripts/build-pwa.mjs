@@ -3,7 +3,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
 const root=new URL('../',import.meta.url),dir=new URL('dist/pwa/',root);await mkdir(new URL('icons/',dir),{recursive:true});
-const client=await readFile(new URL('src/pwa-client.js',root),'utf8');let html=await readFile(new URL('dist/Harf-Writer-v5-Complete-Ayahs.html',root),'utf8');
+const client=(await readFile(new URL('src/pwa-client.js',root),'utf8'))+'\n'+(await readFile(new URL('src/return-to-qariai.js',root),'utf8'));let html=await readFile(new URL('dist/Harf-Writer-v5-Complete-Ayahs.html',root),'utf8');
 html=html.replace('</head>','<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">\n</head>').replace(/<span data-pwa-slot><\/span>/g,'<button type="button" class="textbtn" data-pwa-options>Install & offline</button>');
 /* the page's real </body> is the LAST one: the embedded Loop document also contains a </body> string earlier in the file */
 {const bi=html.lastIndexOf('</body>');html=html.slice(0,bi)+'<script src="./pwa.js" defer></script>\n'+html.slice(bi);}
